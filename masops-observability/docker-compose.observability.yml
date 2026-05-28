@@ -1,0 +1,75 @@
+# MAS-Ops Observability Bootstrap Overlay
+# Run with: docker compose -f docker-compose.yml -f masops-observability/docker-compose.observability.yml up -d
+# Prerequisites: create the external network if not already present:
+#   docker network create mas-ops-observability
+
+version: "3.9"
+
+services:
+
+  loki:
+    image: grafana/loki:3.4.2
+    container_name: loki
+    restart: unless-stopped
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./masops-observability/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki-data:/loki
+    command: -config.file=/etc/loki/loki-config.yml
+    networks:
+      - default
+      - mas-ops-observability
+
+  tempo:
+    image: grafana/tempo:2.7.2
+    container_name: tempo
+    restart: unless-stopped
+    ports:
+      - "3200:3200"   # Tempo HTTP API
+      - "4327:4317"   # OTLP gRPC receiver (host-side mapped to avoid collision with existing otel-collector 4317)
+    volumes:
+      - ./masops-observability/tempo-config.yml:/etc/tempo/tempo-config.yml:ro
+      - tempo-data:/var/tempo
+    command: -config.file=/etc/tempo/tempo-config.yml
+    networks:
+      - default
+      - mas-ops-observability
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: alertmanager
+    restart: unless-stopped
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./masops-observability/alertmanager-config.yml:/etc/alertmanager/alertmanager.yml:ro
+    environment:
+      - MASOPS_WEBHOOK_URL=${MASOPS_WEBHOOK_URL}
+    entrypoint:
+      - sh
+      - -c
+      - |
+        envsubst < /etc/alertmanager/alertmanager.yml > /tmp/alertmanager-resolved.yml &&
+        alertmanager --config.file=/tmp/alertmanager-resolved.yml --storage.path=/alertmanager
+    networks:
+      - default
+      - mas-ops-observability
+
+  # Extend the existing prometheus service to mount the new rules file
+  prometheus:
+    volumes:
+      - ./masops-observability/alertmanager-rules.yml:/etc/prometheus/rules/masops-alertmanager-rules.yml:ro
+
+  # Extend the existing grafana service to mount the new datasource provisioning
+  grafana:
+    volumes:
+      - ./masops-observability/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources/masops:ro
+
+volumes:
+  loki-data:
+  tempo-data:
+
+networks:
+  mas-ops-observability:
+    external: true

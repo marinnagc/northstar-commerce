@@ -1,0 +1,29 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ['alertname', 'job', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: masops
+  routes:
+    - matchers:
+        - severity =~ "warning|critical"
+      receiver: masops
+
+receivers:
+  - name: masops
+    webhook_configs:
+      - url: "${MASOPS_WEBHOOK_URL}/webhook/grafana-alert"
+        send_resolved: true
+        http_config:
+          follow_redirects: true
+        max_alerts: 0
+
+inhibit_rules:
+  - source_matchers:
+      - severity = critical
+    target_matchers:
+      - severity = warning
+    equal: ['alertname', 'job']
