@@ -1,0 +1,86 @@
+groups:
+  - name: northstar-service-health
+    interval: 30s
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+          description: "Prometheus target {{ $labels.instance }} for job {{ $labels.job }} has been unreachable for more than 1 minute."
+
+  - name: northstar-http
+    interval: 30s
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum by (service_name) (
+              rate(http_server_request_duration_ms_count{http_response_status_code=~"5.."}[5m])
+            )
+            /
+            sum by (service_name) (
+              rate(http_server_request_duration_ms_count[5m])
+            )
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP error rate on {{ $labels.service_name }}"
+          description: "Service {{ $labels.service_name }} has >5% HTTP 5xx error rate over the last 5 minutes."
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (service_name, le) (
+              rate(http_server_request_duration_ms_bucket[5m])
+            )
+          ) > 2000
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High P95 latency on {{ $labels.service_name }}"
+          description: "P95 HTTP request latency for {{ $labels.service_name }} exceeds 2000ms."
+
+  - name: northstar-kafka
+    interval: 30s
+    rules:
+      - alert: KafkaConsumerLag
+        expr: |
+          kafka_consumer_group_lag > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Kafka consumer lag high for group {{ $labels.group }}"
+          description: "Consumer group {{ $labels.group }} on topic {{ $labels.topic }} has lag of {{ $value }} messages."
+
+  - name: northstar-valkey
+    interval: 30s
+    rules:
+      - alert: ValkeyMemoryHigh
+        expr: |
+          redis_memory_used_bytes / redis_memory_max_bytes > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Valkey memory usage high"
+          description: "Valkey (valkey-cart) is using more than 85% of its configured maxmemory."
+
+  - name: northstar-database
+    interval: 30s
+    rules:
+      - alert: DatabaseConnectionPoolExhausted
+        expr: |
+          postgresql_backends >= postgresql_postmaster_connections
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL connection pool exhausted"
+          description: "astronomy-db is at maximum connections. New connections will be refused."
