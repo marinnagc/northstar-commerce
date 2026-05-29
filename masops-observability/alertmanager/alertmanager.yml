@@ -1,0 +1,22 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ['alertname', 'service']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 1h
+  receiver: masops
+
+receivers:
+  - name: masops
+    webhook_configs:
+      - url: "http://54.234.123.81:8000/webhook/grafana-alert"
+        send_resolved: true
+
+inhibit_rules:
+  - source_matchers:
+      - alertname="ServiceDown"
+    target_matchers:
+      - alertname="HighErrorRate"
+    equal: ['service']

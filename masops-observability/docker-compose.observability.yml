@@ -1,0 +1,28 @@
+services:
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: alertmanager
+    restart: unless-stopped
+    volumes:
+      - ./masops-observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.listen-address=:9093
+    ports:
+      - "9093:9093"
+    networks:
+      - default
+      - mas-ops-observability
+
+  prometheus:
+    volumes:
+      - ./masops-observability/prometheus/rules:/etc/prometheus/rules:ro
+
+  grafana:
+    volumes:
+      - ./masops-observability/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources/masops:ro
+
+networks:
+  mas-ops-observability:
+    external: true

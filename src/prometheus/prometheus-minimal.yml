@@ -1,0 +1,68 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: otel-collector
+    static_configs:
+      - targets: ['otel-collector:8888']
+
+  - job_name: adservice
+    static_configs:
+      - targets: ['adservice:8080']
+
+  - job_name: cartservice
+    static_configs:
+      - targets: ['cartservice:8081']
+
+  - job_name: checkoutservice
+    static_configs:
+      - targets: ['checkoutservice:8082']
+
+  - job_name: currencyservice
+    static_configs:
+      - targets: ['currencyservice:8083']
+
+  - job_name: emailservice
+    static_configs:
+      - targets: ['emailservice:8084']
+
+  - job_name: frauddetectionservice
+    static_configs:
+      - targets: ['frauddetectionservice:8085']
+
+  - job_name: frontend
+    static_configs:
+      - targets: ['frontend:8086']
+
+  - job_name: paymentservice
+    static_configs:
+      - targets: ['paymentservice:8087']
+
+  - job_name: productcatalogservice
+    static_configs:
+      - targets: ['productcatalogservice:8088']
+
+  - job_name: quoteservice
+    static_configs:
+      - targets: ['quoteservice:8089']
+
+  - job_name: recommendationservice
+    static_configs:
+      - targets: ['recommendationservice:8090']
+
+  - job_name: shippingservice
+    static_configs:
+      - targets: ['shippingservice:8091']
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
