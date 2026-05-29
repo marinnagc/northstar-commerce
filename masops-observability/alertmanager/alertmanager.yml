@@ -11,7 +11,7 @@ route:
 receivers:
   - name: masops
     webhook_configs:
-      - url: "http://54.234.123.81:8000/webhook/grafana-alert"
+      - url: "${MASOPS_WEBHOOK_URL}/webhook/grafana-alert"
         send_resolved: true
 
 inhibit_rules:
